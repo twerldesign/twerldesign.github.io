@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Twerl | Video editor</title>
+<!-- SITE ADDRESS: change https://twerldesign.github.io/ below if yours is different -->
+<meta property="og:type" content="website"><meta property="og:url" content="https://twerldesign.github.io/"><meta property="og:title" content="Twerl | Video editor"><meta property="og:description" content="I edit short-form videos, podcasts and AI content for brands and creators. 6 years, thousands of videos."><meta property="og:image" content="https://twerldesign.github.io/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="I edit short-form videos, podcasts and AI content for brands and creators. 6 years, thousands of videos.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='110 109.5 860.6 860.6'%3E%3Cpath fill='%23323232' d='M515.61 515.21L110.16 109.76H515.61Z M970.4 515.21H564.95L970.4 109.76Z M970.4 970H564.95V564.55Z'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=Inter:wght@400;500;600&family=Playfair+Display:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--serif:'Playfair Display',Georgia,serif;--tall:Antonio,Impact,sans-serif;--i:#323232;--p:#F2F1EF;--g:#5f5e5d;--l:#d9d8d6}
+*{box-sizing:border-box;min-width:0}
+html{overflow-x:clip}[hidden]{display:none!important}body{margin:0;background:var(--p);color:var(--i);color-scheme:light;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.d{font-family:var(--serif);font-weight:400;line-height:1.1;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(32px,4.2vw,54px)}h3{margin:0;font-weight:600;font-size:16px;line-height:1.2}p{margin:0}a{color:inherit}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.w{max-width:max(1160px,60vw);margin:auto;padding:clamp(56px,7.5vw,112px) max(20px,3.4vw)}.dark{background:var(--i);color:var(--p)}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 20px;border:1.5px solid;border-radius:99px;font-weight:600;text-decoration:none}
+.b.on{background:var(--i);color:var(--p);border-color:var(--i)}.lead{max-width:420px;margin-top:10px;color:var(--g)}.dark .lead{color:var(--l)}
+section h2,section .d{font-family:var(--tall);font-weight:700;letter-spacing:0;line-height:1.2;text-transform:uppercase}
+.note{margin-top:26px;font-size:14px;color:var(--g)}
+svg{display:block}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body id="top">
+<style>
+#intro{position:fixed;inset:0;z-index:99;cursor:pointer;touch-action:none}#intro canvas{display:block;width:100%;height:100%}
+.lock{overflow:hidden}
+</style>
+<script>
+// Opening: a triangle flies at the center, gets small, spins as it grows back and lands as the first piece of the logo; the other two swing out of it.
+// Plays once per visit; click the top logo to replay.
+{
+const IN=.36,SMALL=.95,SPIN=1.15,ONE=1.68,TWO=1.68,THREE=1.93,SWING=.29,IRIS=2.38,GO=2.7,END=3.15;   // scene times in seconds
+const INK='50,50,50',PAP='242,241,239',PI=Math.PI,TAU=PI*2;
+const cl=t=>Math.max(0,Math.min(1,t)),sm=t=>{t=cl(t);return t*t*(3-2*t)},io=t=>(t=cl(t),t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2),back=(t,c=1.4)=>(t=cl(t)-1,1+(c+1)*t*t*t+c*t*t),mix=(a,b,m)=>a+(b-a)*m;
+const QX=-126.03,QY=-328.76;   // middle of the first piece, from the middle of the logo
+const wake=[[-.36,.55,1.1,.05],[0,.32,1.4,.35],[.32,.34,1.25,.65],[.06,.45,1.2,.85],[-.18,.3,1.35,.55],[.24,.26,1.5,.2]];
+window.playIntro=done=>{
+ const root=document.documentElement,el=document.createElement('div');el.id='intro';el.setAttribute('aria-hidden','true');el.innerHTML='<canvas></canvas>';
+ document.body.append(el);root.classList.add('lock');
+ const cv=el.firstChild,c=cv.getContext('2d');let t=0,last,over=0,skip=0;
+ const jump=()=>{skip=1},evs=['wheel','touchmove','keydown'];
+ const finish=()=>{if(over)return;over=1;el.remove();root.classList.remove('lock');evs.forEach(e=>removeEventListener(e,jump));done&&done()};
+ el.onclick=jump;evs.forEach(e=>addEventListener(e,jump,{passive:true}));
+ const frame=now=>{if(!over)try{draw(now)}catch{finish()}};
+ const draw=now=>{
+  const dt=Math.min(.05,(now-(last??now))/1000);last=now;t+=dt;if(skip&&t<IRIS)t=IRIS;if(t>=END)return finish();
+  const w=innerWidth,h=innerHeight,q=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*q)||cv.height!==Math.round(h*q)){cv.width=Math.round(w*q);cv.height=Math.round(h*q)}
+  const K=Math.min(w,h)*(w<700?.42:.29)/860,D=573.4*K,cx=w/2,cy=h/2,pap=`rgb(${PAP})`,ink=`rgb(${INK})`;
+  c.setTransform(q,0,0,q,0,0);c.globalAlpha=1;c.clearRect(0,0,w,h);c.lineCap='round';
+  const fade=sm((t-GO-.24)/.2),light=t>=GO-.02;
+  c.fillStyle=light?`rgba(${PAP},${1-fade})`:ink;c.fillRect(0,0,w,h);
+  c.save();c.translate(cx,cy);
+  const tri=(x,y,a,sx,sy,col)=>{c.save();c.translate(x,y);c.rotate(a);c.scale(sx*K,sy*K);c.fillStyle=col;c.beginPath();c.moveTo(0,-143.35);c.lineTo(286.7,143.35);c.lineTo(-286.7,143.35);c.closePath();c.fill();c.restore()};
+  // a piece turned by g around the middle of the logo, e = how far out
+  const piece=(g,e,k,col,j=0)=>{const C=Math.cos(g),S=Math.sin(g);tri((QX*C-QY*S)*e*K,(QX*S+QY*C)*e*K,PI/4+g,k*(1+j),k*(1-j),col)};
+  if(t<ONE){
+   // fly
+   const env=sm((t-IN)/.4)*(1-sm((t-SMALL+.3)/.3)),y=(1-back(t/IN))*h*.7+Math.sin(t*6)*D*.05*env,st=t<IN?.4*(1-sm(t/IN)):0,ka=sm((t-.1)/.2)*(1-sm((t-SMALL+.1)/.25));
+   c.strokeStyle=pap;if(ka>0)wake.forEach(([x,l,v,o])=>{const p=(t*v*1.35+o)%1,y0=y+D*(.34+p*1.5),L=D*l*Math.min(1,p*5,(1-p)*2.4);c.globalAlpha=ka*cl(p*9)*cl((1-p)*3);c.lineWidth=D*.05;c.beginPath();c.moveTo(x*D,y0);c.lineTo(x*D,y0+L);c.stroke()});
+   c.globalAlpha=1;
+   if(t<SPIN){const k=1-.66*sm((t-SMALL)/(SPIN-SMALL));tri(0,y,0,k*(1-st*.5),k*(1+st),pap)}
+   else{const x=(t-SPIN)/(ONE-SPIN),g=(TAU+PI/4)*(1-io(x));piece(-g,sm(x*1.05),.34+.66*back(x,1.2),pap)}
+  }else{
+   const mv=io((t-GO)/(END-GO-.05)),R=document.querySelector('.logo svg')?.getBoundingClientRect()||{x:cx,y:cy,width:0,height:0};
+   const hit=(u,a)=>u>0?a*Math.exp(-u*8)*Math.cos(u*20):0,full=THREE+SWING,z=(1+(t>full?.07*Math.sin(PI*cl((t-full)/.3)):0))*(1+(R.width/860.6/K-1)*mv);
+   const logo=col=>{c.save();c.globalAlpha=1;c.translate((R.x+R.width/2-cx)*mv,(R.y+R.height/2-cy)*mv);c.scale(z,z);
+    // the second and third swing out of the piece before them
+    [[THREE,PI/2],[TWO,0]].forEach(([s,from])=>{const x=(t-s)/SWING;if(x>0)piece(from+PI/2*back(x,1.5),1,1,col)});
+    piece(0,1,1,col,hit(t-ONE,.12));c.restore()};
+   const ir=io((t-IRIS)/(GO-IRIS));
+   if(!light)logo(pap);
+   // the light opens from the logo and becomes the page
+   if(ir>0||light){c.save();if(!light){c.beginPath();c.arc(0,0,ir*Math.hypot(w,h)*.56,0,TAU);c.clip();c.fillStyle=pap;c.fillRect(-w,-h,w*2,h*2)}logo(ink);c.restore()}
+  }
+  c.restore();requestAnimationFrame(frame)};
+ requestAnimationFrame(frame)};
+let seen=0;try{seen=sessionStorage.getItem('twerl-intro-11')}catch{}
+window.introOn=!seen&&!location.hash&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(introOn){try{sessionStorage.setItem('twerl-intro-11','1')}catch{}window.introDone=new Promise(r=>playIntro(r))}else window.introDone=Promise.resolve();
+}
+</script>
+<style>
+header{position:sticky;top:0;z-index:50;background:var(--p);border-bottom:1px solid transparent;transition:border-color .2s;padding:9px max(20px,3.4vw);display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{display:flex;gap:10px;align-items:center;font:600 22px/1 Inter,system-ui,sans-serif;letter-spacing:-.03em;text-decoration:none}.logo svg{transition:transform .9s cubic-bezier(.2,.9,.2,1)}.logo:hover svg{transform:rotate(360deg)}
+nav{display:flex;gap:26px;align-items:center}nav a:not(.b){text-decoration:none;font-weight:500;padding:10px 0}
+header.on{border-color:#32323226}html{scroll-padding-top:63px}
+.ln{display:flex;gap:26px;align-items:center}.ln a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+#mb{display:none;width:44px;height:44px;padding:0;border:0;background:none;color:inherit;margin-right:-10px}#mb i{display:block;width:22px;height:2px;margin:6px auto;background:currentColor;transition:transform .25s}
+@media(max-width:700px){nav{gap:8px}#mb{display:block}.ln{position:absolute;top:100%;left:0;right:0;display:none;background:var(--i);color:var(--p);flex-direction:column;align-items:stretch;gap:0;padding:10px 20px 22px}.open .ln{display:flex}nav .ln a:not(.b){font:700 32px/1.2 var(--tall);text-transform:uppercase;padding:11px 0;border-bottom:1px solid #f2f1ef2e}.ln a:last-child{border:0!important}
+.open #mb i:first-child{transform:translateY(4px) rotate(45deg)}.open #mb i:last-child{transform:translateY(-4px) rotate(-45deg)}}
+.in{padding:10px max(20px,3.4vw) 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px 40px}
+.in p{flex:1 1 300px;max-width:540px;font-size:clamp(16px,1.5vw,18px);line-height:1.45}.in div{display:flex;gap:10px}.tag{display:block;font-size:clamp(30px,3.4vw,44px);margin-bottom:8px}
+#scene{--r:min(46.5vw,(100svh - 180px)/.975);--h:max(calc(var(--r)*.975),calc(100svh - 180px));--cy:.232;--t:9deg;position:relative;height:var(--h);overflow:clip;perspective:calc(var(--r)*5);perspective-origin:50% 40%;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#scene:active{cursor:grabbing}
+#sp{position:absolute;left:50%;top:calc(var(--r)*.285 + (var(--h) - var(--r)*.975)*.45);transform-style:preserve-3d}
+h1{font-family:var(--tall);font-weight:700;position:absolute;transform:translate(-50%,-50%);font-size:calc(var(--r)*.4);white-space:nowrap;text-align:center;letter-spacing:-.01em;line-height:1.06}
+h1 .n{display:flex;justify-content:center}h1 .n>span{display:flex}
+h1 small{display:block;font:600 clamp(21px,2.3vw,54px)/1.1 Inter,sans-serif;letter-spacing:-.02em;margin-bottom:10px}
+.q{display:inline-block;height:1.06em;overflow:hidden;text-align:center}.q>span{display:block}.q b{display:block;height:1.06em;font-weight:inherit}
+#tilt{position:absolute;transform-style:preserve-3d;transform:translateY(calc(var(--r)*var(--cy))) rotateX(calc(var(--t)*-1))}
+#ring{transform-style:preserve-3d}
+.c{position:absolute;--w:calc(var(--r)*.19);width:var(--w);height:calc(var(--w)*var(--a));margin-left:calc(var(--w)/-2);margin-top:calc(var(--w)*var(--a)/-2);border-radius:8px;overflow:hidden;transform:rotateY(var(--y)) translateZ(var(--r));background:var(--i)}
+.c:not(.clear)::after{content:'';position:absolute;inset:0;border:1.5px solid #32323240;border-radius:inherit}.c.clear{background:none;border-radius:0}
+.c svg,.c img,.c video,.t svg,.t img,.t video{width:100%;height:100%;object-fit:cover;pointer-events:none}
+@media(max-width:700px){#scene{--r:58vw;--cy:.38;--t:20deg;height:calc(var(--r)*1.86)}#sp{top:calc(var(--r)*.5)}h1{font-size:calc(var(--r)*.335)}.c{--w:calc(var(--r)*.41)}}
+.in{align-items:end}
+</style>
+<header><a class="logo d" href="#top"><svg viewBox="110 109.5 860.6 860.6" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M515.61 515.21L110.16 109.76H515.61Z M970.4 515.21H564.95L970.4 109.76Z M970.4 970H564.95V564.55Z"/></svg>Twerl</a>
+<nav aria-label="Main"><div class="ln" id="ln"><a href="#hits">Most watched</a><a href="#videos">Videos</a><a href="#ai">AI edits</a><a href="#cinema">Cinematic</a><a href="#services">Services</a><a class="shop" href="#shop" hidden>Shop</a></div><a class="b on" href="#contact">Hire me</a><button id="mb" aria-label="Menu" aria-expanded="false" aria-controls="ln"><i></i><i></i></button></nav></header>
+<div class="in"><p><span class="d tag">Choose Your Identity</span>I'm <strong>Twerl</strong>. I edit short-form videos, podcasts and AI content for brands and creators. 6 years, thousands of videos.</p><div><a class="b on" href="#hits">See my work</a><a class="b" id="alt" hidden href="#contact">Get in touch</a></div></div>
+<div id="scene"><div id="sp">
+<h1 aria-label="935,976,355 views on videos I've edited"><small aria-hidden="true">Views on videos I've edited</small><span class="n" id="num" aria-hidden="true"><span>935,</span><span>976,</span><span>355</span></span></h1>
+<div id="tilt" aria-hidden="true"><div id="ring"></div></div></div></div>
+
+<style>
+.gr{display:grid;gap:clamp(12px,1.8vw,24px);margin-top:clamp(24px,3vw,40px);perspective:1600px}
+#vg{grid-template-columns:repeat(4,minmax(0,1fr))}#dg{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gr .wide{grid-column:1/-1}.t .f video{position:absolute;inset:0}
+@media(max-width:800px){#vg{grid-template-columns:1fr 1fr}#dg{grid-template-columns:1fr 1fr}#vg .wide{--wr:16/9}#dg .t:first-child{grid-column:1/-1;--r2:3/2!important}}
+.t{display:block;text-decoration:none}.t .f{display:block;position:relative;aspect-ratio:var(--r2);overflow:hidden;border-radius:12px;background:var(--i);margin-bottom:12px;backface-visibility:visible}
+.t .f>*{transition:transform .8s cubic-bezier(.2,.8,.2,1)}.t:hover .f>svg:first-child{transform:rotate(12deg) scale(1.3)}.t:hover .f>img{transform:scale(1.04)}
+.t small{font-size:14px;color:var(--g)}#ai .lead{margin-bottom:8px}.dark .t small{color:var(--l)}
+.t i{position:absolute;inset:auto 12px 12px auto;width:38px;height:38px;border-radius:50%;background:var(--p);display:grid;place-items:center}.t i::after{content:"";border:6px solid transparent;border-left:10px solid var(--i);margin-left:7px}
+#spot{position:fixed;z-index:40;left:50%;top:calc(50% + 31px);height:min(calc(100svh - 103px),calc(88vw*16/9));aspect-ratio:9/16;transform:translate(-50%,-50%);transform-origin:50% 50%;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 30px 90px #32323266;cursor:pointer;padding:0;border:0;color:#fff;font:600 15px Inter,sans-serif;text-align:left}
+#spot video,#spot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#spot .full{opacity:0;filter:grayscale(1)}#spot.play .full{opacity:1}#spot.color .full{filter:grayscale(0);transition:filter 1.5s ease}
+#spot span{position:absolute;left:0;right:0;bottom:0;padding:70px 18px 16px;background:linear-gradient(#0000,#000b);display:flex;justify-content:space-between;align-items:end;gap:12px;opacity:0;transition:opacity .4s}#spot.color span{opacity:1}#spot em{font-style:normal;flex:none;background:#f2f1ef;color:#323232;border-radius:99px;padding:7px 14px;font-size:14px}
+h1{transition:opacity .45s}.focus h1{opacity:.12}
+dialog{border:0;padding:0;background:#000;width:min(94vw,calc(84svh*9/16));aspect-ratio:9/16;overflow:visible}dialog.wide{width:min(94vw,1100px);aspect-ratio:16/9}dialog.pic{width:auto;aspect-ratio:auto;max-width:94vw}
+dialog::backdrop{background:#323232f2}dialog iframe,dialog video{width:100%;height:100%;border:0;display:block}dialog img{display:block;max-width:94vw;max-height:84svh}
+#x{position:absolute;right:0;top:-52px;height:44px;padding:0 18px;border:0;border-radius:99px;background:var(--p);color:var(--i);font:600 16px Inter,sans-serif}
+</style>
+<style>
+#hg{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:0;align-items:center}
+.row{display:contents}.vw{display:block;font:700 clamp(38px,4vw,54px)/1.15 var(--tall);margin:2px 0 4px}.vw span{font:500 16px Inter,sans-serif}
+@media(max-width:800px){#hg{grid-template-columns:minmax(0,1fr);gap:20px}#hg .row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;margin:0 -20px;padding:0 20px;scrollbar-width:none}#hg .row::-webkit-scrollbar{display:none}#hg .t{flex:0 0 min(62vw,270px);scroll-snap-align:start}}
+</style>
+<section class="dark" id="hits"><div class="w"><div class="gr" id="hg"><div><h2>Most watched</h2><p class="lead">Three edits, over 42 million views.</p></div></div></div></section>
+<section class="w" id="videos"><h2>Videos</h2><p class="lead">Reels, TikToks, Shorts and podcast cuts.</p><div class="gr" id="vg"></div><p class="note" id="vn"></p></section>
+<style>
+#ai{background:#e6e5e3}#ag{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:0;align-items:center}
+@media(max-width:800px){#ag{grid-template-columns:minmax(0,1fr);gap:20px}#ag .row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;margin:0 -20px;padding:0 20px;scrollbar-width:none}#ag .row::-webkit-scrollbar{display:none}#ag .t{flex:0 0 min(62vw,270px);scroll-snap-align:start}}
+</style>
+<section id="ai"><div class="w"><div class="gr" id="ag"><div><h2>AI edits</h2><p class="lead">AI visuals and voiceovers mixed with real footage, then cut and timed by a real editor.</p></div></div></div></section>
+<style>
+#cg{grid-template-columns:repeat(4,minmax(0,1fr))}#cg .big{grid-column:1/-1}#cg .t .f{border-radius:8px}
+@media(max-width:800px){#cg{grid-template-columns:1fr 1fr;gap:20px 12px}#cg .t:not(.big) i{width:32px;height:32px;inset:auto 8px 8px auto}#cg .t:not(.big) i::after{border-width:5px;border-left-width:8px;margin-left:6px}}
+</style>
+<section class="dark" id="cinema"><div class="w"><h2>Cinematic</h2><p class="lead">Personal films, shot and edited by me.</p><div class="gr" id="cg"></div></div></section>
+<section class="dark" id="designs" hidden><div class="w"><h2>Designs</h2><p class="lead">Carousels, covers and graphics made to sit beside the videos.</p><div class="gr" id="dg"></div><p class="note" id="dn" style="color:var(--l)"></p></div></section>
+<dialog id="pl" aria-label="Viewer"><button id="x">Close</button><div id="slot" style="height:100%"></div></dialog>
+
+<style>
+.sv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(20px,5vw,72px)}
+.pin{align-self:center}
+.sv ul{list-style:none;margin:0;padding:0}.sv li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4px 28px;padding:20px 0;border-top:1px solid #32323233}.sv li:first-child{border:0;padding-top:8px}
+.sv li .d{font-size:22px;line-height:1.3}.sv li p{color:var(--g)}
+@media(max-width:700px){.sv{grid-template-columns:1fr}.sv li{grid-template-columns:1fr;padding:16px 0}}
+</style>
+<section class="w" id="services"><div class="sv"><div class="pin"><h2>What I do</h2></div>
+<div><ul>
+<li><span class="d">Short-form video</span><p>Vertical edits for Reels, TikTok and Shorts, with strong hooks and clean b-roll.</p></li>
+<li><span class="d">Podcasts</span><p>Multicam episodes, intros, and clips of the best moments.</p></li>
+<li><span class="d">AI editing</span><p>AI visuals, animation and voiceovers, edited by hand so they fit your brand.</p></li>
+<li><span class="d">Graphic design</span><p>Instagram carousels, covers and social graphics that match your brand.</p></li>
+</ul></div></div></section>
+
+<style>
+#shop{background:#e6e5e3}#sg{grid-template-columns:repeat(3,minmax(0,1fr))}
+.k{display:grid;grid-template-rows:auto auto 1fr auto;background:var(--p);border-radius:14px;padding:24px}
+.k svg{width:30px;height:30px;margin-bottom:40px;transition:transform .9s cubic-bezier(.2,.9,.2,1)}.k:hover svg{transform:rotateY(360deg)}
+.k .d{font-size:23px}.k p{margin:8px 0 24px;color:var(--g)}.k div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;min-height:44px;font-size:15px}.k small{font-size:14px;color:var(--g)}.k strong{font-weight:600}
+@media(max-width:800px){#sg{grid-template-columns:1fr}.k{grid-template:auto auto auto/auto 1fr;column-gap:18px;padding:20px}.k svg{grid-row:1/3;width:26px;height:26px;margin:0}.k p{margin:4px 0 8px}.k div{grid-column:2}}
+#shop[hidden]~#about{padding-top:0}
+</style>
+<section id="shop" hidden><div class="w"><h2>Plugins and apps</h2><p class="lead">Tools I built to make my own work faster.</p><div class="gr" id="sg"></div></div></section>
+
+<style>
+.ab{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(24px,5vw,72px);align-items:center}
+.ab p{font-size:clamp(17px,1.7vw,20px);line-height:1.5;margin-top:14px;max-width:520px}.ph img{width:100%}.ph svg{width:min(100%,230px);margin-left:auto}.ph img{border-radius:16px;aspect-ratio:4/5;object-fit:cover}
+@media(max-width:700px){.ab{grid-template-columns:1fr}.ph svg{width:130px;margin:0 0 0 -14px}}
+#contact .w{padding-bottom:28px}#contact h2{font-size:clamp(42px,7vw,88px)}
+.go{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:28px;margin-top:24px}.go>div{flex:1 1 220px}
+#contact .ask{margin-top:14px;font-size:clamp(17px,1.8vw,21px)}#send{margin:0 22px 14px 0;background:var(--p);color:var(--i);border-color:var(--p)}#mail{font-size:clamp(17px,1.8vw,22px);font-weight:500;overflow-wrap:anywhere}#soc{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:14px}#soc a{padding:10px 0;font-weight:500}
+#wh{border:0;background:none;color:inherit;padding:0;width:clamp(84px,10vw,120px);cursor:pointer;touch-action:manipulation;font:500 14px Inter,sans-serif}#wh svg{overflow:visible;width:100%;margin-bottom:34px}
+footer{margin-top:48px;font-size:14px;color:var(--l)}
+.ph:empty{display:none}.nums{display:grid;gap:22px;margin:0}.nums div{display:flex;flex-direction:column-reverse}.nums dt{color:var(--g)}.nums dd{margin:0;font:700 clamp(44px,6vw,76px)/1.12 var(--tall);text-transform:uppercase}.ab:has(img) .nums{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:22px 56px}
+@media(max-width:700px){.nums{display:flex;flex-wrap:wrap;gap:14px 32px}}
+</style>
+<section class="w" id="about"><div class="ab"><div><h2>Hi, I'm Twerl</h2><p>My real name is John Vincent Punzalang. I edit videos and design graphics for clients. When a step gets repetitive, I build a plugin for it, so more of my time goes into the work you actually see.</p></div>
+<dl class="nums"><div><dt>videos made</dt><dd>Thousands</dd></div><div><dt>of editing</dt><dd>6 years</dd></div></dl>
+<div class="ph" id="ph"></div></div></section>
+<section class="dark" id="contact"><div class="w"><h2>Give it a twirl</h2><p class="ask">Have a project? Email me and I'll reply within a day.</p><div class="go"><div><a id="send" class="b" hidden>Email me</a><a id="mail"></a><div id="soc"></div></div><button id="wh"><svg viewBox="110 109.5 860.6 860.6" aria-hidden="true"><path fill="currentColor" d="M515.61 515.21L110.16 109.76H515.61Z M970.4 515.21H564.95L970.4 109.76Z M970.4 970H564.95V564.55Z"/></svg>Spin me</button></div><footer>© 2026 John Vincent Punzalang</footer></div></section>
+
+<script>
+/* ============ EDIT THIS PART ============
+   loop: the short silent clip in the ring; at: the second of the full video where that clip starts.
+   Leave a link empty to keep the sample picture. The shop shows up once one product has a buy link. */
+const HITS = [    // most watched videos, with their view counts
+  { title: "Emotional scene",    type: "Story edit",     views: "18M",   link: "videos/hit-emotional.mp4",  poster: "img/hit-emotional.jpg",  ring: "img/hit-emotional-ring.jpg", loop: "loops/hit-emotional.mp4", at: 24 },
+  { title: "Tattoo warning",     type: "Talking head",   views: "14.3M", link: "videos/hit-tattoo.mp4",     poster: "img/hit-tattoo.jpg",     ring: "img/hit-tattoo-ring.jpg", loop: "loops/hit-tattoo.mp4", at: 0.4 },
+  { title: "Discipline secrets", type: "Text animation", views: "9.9M",  link: "videos/hit-discipline.mp4", poster: "img/hit-discipline.jpg", ring: "img/hit-discipline-ring.jpg", loop: "loops/hit-discipline.mp4", at: 0 }
+];
+const VIDEOS = [  // link: YouTube, Google Drive, Instagram, TikTok, or a file like "videos/one.mp4". poster: its cover picture. Add wide:true for 16:9
+  { title: "Faith story", type: "Podcast edit", link: "videos/faith-story.mp4", poster: "img/faith-story.jpg", ring: "img/faith-story-ring.jpg", loop: "loops/faith-story.mp4", at: 3 },
+  { title: "Product video", type: "UGC ad", link: "videos/product-ugc.mp4", poster: "img/product-ugc.jpg", ring: "img/product-ugc-ring.jpg", loop: "loops/product-ugc.mp4", at: 3 },
+  { title: "Cinematic quote", type: "B-roll edit", link: "videos/cinematic-quote.mp4", poster: "img/cinematic-quote.jpg", ring: "img/cinematic-quote-ring.jpg", loop: "loops/cinematic-quote.mp4", at: 5 },
+  { title: "Loan explainer", type: "Motion graphics", link: "videos/explainer.mp4", poster: "img/explainer.jpg", ring: "img/explainer-ring.jpg", loop: "loops/explainer.mp4", at: 11 },
+  { title: "Podcast story", type: "Emotional clip", link: "videos/podcast-story.mp4", poster: "img/podcast-story.jpg", ring: "img/podcast-story-ring.jpg", loop: "loops/podcast-story.mp4", at: 7 },
+  { title: "Founder story", type: "Talking head", link: "videos/founder-story.mp4", poster: "img/founder-story.jpg", ring: "img/founder-story-ring.jpg", loop: "loops/founder-story.mp4", at: 37 },
+  { title: "Podcast clip", type: "Interview", link: "videos/podcast-clip.mp4", poster: "img/podcast-clip.jpg", ring: "img/podcast-clip-ring.jpg", loop: "loops/podcast-clip.mp4", at: 46 },
+  { title: "Pixel quote", type: "Animation", link: "videos/pixel-quote.mp4", poster: "img/pixel-quote.jpg", ring: "img/pixel-quote-ring.jpg", loop: "loops/pixel-quote.mp4", at: 0.5 },
+  { title: "Podcast intro", type: "Long-form", link: "videos/podcast-intro.mp4", poster: "img/podcast-intro.jpg", wide: true }
+];
+const AI = [      // AI edits, same settings as the videos above
+  { title: "Character story",  type: "AI cutouts",      link: "videos/ai-character.mp4", poster: "img/ai-character.jpg", ring: "img/ai-character-ring.jpg", loop: "loops/ai-character.mp4", at: 8.4 },
+  { title: "Behind the build", type: "AI and footage",  link: "videos/ai-build.mp4",     poster: "img/ai-build.jpg",     ring: "img/ai-build-ring.jpg", loop: "loops/ai-build.mp4", at: 15 },
+  { title: "Founders' story",  type: "AI and footage",  link: "videos/ai-founders.mp4",  poster: "img/ai-founders.jpg",  ring: "img/ai-founders-ring.jpg", loop: "loops/ai-founders.mp4", at: 9 }
+];
+const FILMS = [   // landscape films. The first one is shown big
+  { title: "Open road",  type: "Short film", link: "videos/film-road.mp4",   poster: "img/film-road.jpg",   film: true },
+  { title: "Elyu sunset", type: "Travel",    link: "videos/film-sunset.mp4", poster: "img/film-sunset.jpg", film: true },
+  { title: "The pier",   type: "Travel",     link: "videos/film-pier.mp4",   poster: "img/film-pier.jpg",   film: true },
+  { title: "Last light", type: "Mood piece", link: "videos/film-light.mp4",  poster: "img/film-light.jpg",  film: true },
+  { title: "City nights", type: "Mood piece", link: "videos/film-night.mp4", poster: "img/film-night.jpg",  film: true }
+];
+const DESIGNS = [ // the Designs section stays hidden while this is empty. Example: { title: "Carousel", type: "Instagram", image: "img/one.jpg" }
+];
+const SHOP = [    // buy: your Gumroad or Payhip product link. price: "$19"
+  { name: "Twerl Plugin", icon: "stairs",    for: "Premiere Pro", text: "Builds word-by-word staircase captions, sorts your project into bins and frames clips.", price: "", buy: "" },
+  { name: "Twerl FX Finder", icon: "bolt", for: "Premiere Pro", text: "Press a shortcut, search effects and presets, and keep favorites in folders.", price: "", buy: "" },
+  { name: "Twerl Search", icon: "search",    for: "Windows",      text: "A clean, fast search for every file on your PC.", price: "", buy: "" }
+];
+const EMAIL = "twerldesign@gmail.com", PHOTO = "";
+const SOCIALS = { Instagram: "", TikTok: "", YouTube: "", LinkedIn: "" };
+/* ======================================== */
+</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),I='#323232',P='#F2F1EF',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// sample artwork: six spinning patterns
+const A=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const pat=[
+ (a,b)=>A(17,i=>`<rect x="-90" y="-90" width="180" height="180" fill="${i%2?a:b}" transform="rotate(${i*9}) scale(${.86**i})"/>`),
+ (a,b)=>A(9,i=>`<path d="M0 0L200 0A200 200 0 0 1 ${200*Math.cos(.349)} ${200*Math.sin(.349)}Z" fill="${b}" transform="rotate(${i*40})"/>`)+`<circle r="17" fill="${b}"/><circle r="7" fill="${a}"/>`,
+ (a,b)=>A(8,i=>`<path d="M${-(84-i*10)} 0A${84-i*10} ${84-i*10} 0 0 1 ${84-i*10} 0Z" fill="${i%2?a:b}"/><path d="M${-(84-i*10)+10} 0A${84-i*10} ${84-i*10} 0 0 0 ${84-i*10+10} 0Z" fill="${i%2?a:b}"/>`),
+ (a,b)=>A(12,i=>`<rect x="-7" y="-78" width="14" height="66" rx="7" fill="${b}" transform="rotate(${i*30})"/>`),
+ (a,b)=>A(14,i=>`<ellipse rx="72" ry="25" fill="none" stroke="${b}" stroke-width="1.6" transform="rotate(${i*180/14})"/>`),
+ (a,b)=>`<g transform="scale(.088) translate(-540.28 -539.88)" fill="${b}"><path d="M515.61 515.21L110.16 109.76H515.61Z M970.4 515.21H564.95L970.4 109.76Z M970.4 970H564.95V564.55Z"/></g>`];
+const art=(k,h,inv)=>{const a=inv?P:I,b=inv?I:P;return`<svg viewBox="-50 ${-h/2} 100 ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-200" y="-200" width="400" height="400" fill="${a}"/>${pat[k%6](a,b)}</svg>`};
+const yt=l=>(l.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/)||[])[1],gd=l=>(l.match(/drive\.google\.com\/file\/d\/([\w-]+)/)||[])[1],mp=l=>/\.(mp4|webm|mov)$/i.test(l);
+const face=(o,k,h,inv)=>{const l=o.link||'',y=yt(l);return o.poster?`<img src="${esc(o.poster)}" alt="" decoding="async">`:o.image?`<img src="${esc(o.image)}" alt="${esc(o.title)}">`:y?`<img src="https://i.ytimg.com/vi/${y}/hqdefault.jpg" alt="">`:mp(l)?`<video src="${esc(l)}#t=0.5" muted playsinline preload="metadata"></video>`:art(k,h,inv)};
+const card=(o,k,r,h,inv)=>{const l=o.link||o.image;return`<${l?`a href="${esc(l)}" target="_blank" rel="noopener"`:'div'} class="t${o.wide?' wide':''}" style="--r2:${r}"><span class="f">${face(o,k,h,inv)}${o.link?'<i></i>':''}</span>${o.views?`<b class="vw" aria-label="${esc(o.views)} views">${esc(o.views)} <span>views</span></b>`:''}<h3>${esc(o.title)}</h3><small>${esc(o.type)}</small></${l?'a':'div'}>`};
+$('vg').innerHTML=VIDEOS.map((v,i)=>card(v,i,v.wide?'var(--wr,21/9)':'9/16',178,0)).join('');$('hg').insertAdjacentHTML('beforeend','<div class="row">'+HITS.map((v,i)=>card(v,i,'9/16',178,0)).join('')+'</div>');$('hits').hidden=!HITS.length;const HC=[...$('hg').querySelectorAll('.t')];$('ag').insertAdjacentHTML('beforeend','<div class="row">'+AI.map((v,i)=>card(v,i,'9/16',178,0)).join('')+'</div>');$('ai').hidden=!AI.length;$('designs').hidden=!DESIGNS.length;const AC=[...$('ag').querySelectorAll('.t')];$('cg').innerHTML=FILMS.map((v,i)=>card(v,i,i?'16/9':'47/20',56,0)).join('');$('cg').firstElementChild?.classList.add('big');$('cinema').hidden=!FILMS.length;$('dg').innerHTML=DESIGNS.map((v,i)=>card(v,i+3,'4/5',125,1)).join('');
+if(VIDEOS.some(v=>!v.link))$('vn').textContent='The patterns are samples until the real videos go in.';if(DESIGNS.some(v=>!v.image))$('dn').textContent='The patterns are samples until the real designs go in.';
+// viewer
+const show=(o,e)=>{const l=o.link||'',y=yt(l),g=gd(l),f=s=>`<iframe src="${s}" allow="autoplay;fullscreen" allowfullscreen title="${esc(o.title)}"></iframe>`;
+ const h=o.image?`<img src="${esc(o.image)}" alt="${esc(o.title)}">`:mp(l)?`<video src="${esc(l)}" controls autoplay playsinline></video>`:self!==top?'':y?f(`https://www.youtube.com/embed/${y}?autoplay=1&playsinline=1`):g?f(`https://drive.google.com/file/d/${g}/preview`):'';
+ if(!h)return;e.preventDefault();$('slot').innerHTML=h;$('pl').className=o.image?'pic':o.wide||o.film?'wide':'';$('pl').showModal()};
+[[[...$('vg').children],VIDEOS],[AC,AI],[HC,HITS],[[...$('cg').children],FILMS],[[...$('dg').children],DESIGNS]].forEach(([g,l])=>g.forEach((c,i)=>c.onclick=e=>show(l[i],e)));
+$('x').onclick=()=>$('pl').close();$('pl').onclick=e=>{if(e.target===$('pl'))$('pl').close()};$('pl').onclose=()=>$('slot').innerHTML='';
+// shop: stays hidden until at least one product has a buy link
+if(SHOP.some(s=>s.buy)){$('shop').hidden=document.querySelector('nav .shop').hidden=false;$('alt').hidden=false;$('alt').href='#shop';$('alt').textContent='Get my tools'}
+const ic=['<path d="M8 88V66H30V44H52V22H92V88Z"/>','<path d="M8 20H44V80H8ZM54 20H70V80H54ZM80 20H92V80H80Z"/>','<path d="M56 4L18 56H46L38 96L82 40H52Z"/>','<path fill-rule="evenodd" d="M42 8A34 34 0 1 0 61 70L84 94L95 83L71 60A34 34 0 0 0 42 8ZM42 23A19 19 0 1 1 42 61A19 19 0 0 1 42 23Z"/>','<path d="M6 18H62V60H6ZM22 66H46V78H22ZM70 34H94V86H70Z"/>','<path d="M8 12H46V50ZM54 50L92 14V50ZM54 56V90H92Z"/>'];
+$('sg').innerHTML=SHOP.map((s,i)=>`<article class="k"><svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${ic[{stairs:0,bolt:2,search:3}[s.icon]??5]}</svg><h3 class="d">${esc(s.name)}</h3><p>${esc(s.text)}</p><div><small>${esc(s.for)}</small>${s.buy?`<a class="b on" href="${esc(s.buy)}" target="_blank" rel="noopener">Buy${s.price?' '+esc(s.price):''}</a>`:'<strong>Coming soon</strong>'}</div></article>`).join('');
+if(EMAIL){$('mail').href='mailto:'+EMAIL;$('send').hidden=false;$('send').href='mailto:'+EMAIL+'?subject='+encodeURIComponent('New project');$('mail').textContent=EMAIL}else $('mail').textContent='Email to be added';
+$('soc').innerHTML=Object.entries(SOCIALS).filter(s=>s[1]).map(s=>`<a href="${esc(s[1])}" target="_blank" rel="noopener">${s[0]}</a>`).join('');
+if(PHOTO)$('ph').innerHTML=`<img src="${esc(PHOTO)}" alt="Portrait of Twerl">`;
+// menu
+{const hd=document.querySelector('header'),mb=$('mb'),set=o=>{hd.classList.toggle('open',o);mb.setAttribute('aria-expanded',o)};mb.onclick=()=>set(!hd.classList.contains('open'));
+$('ln').onclick=e=>{if(e.target.closest('a'))set(false)};addEventListener('keydown',e=>{if(e.key==='Escape')set(false)});document.addEventListener('pointerdown',e=>{if(!hd.contains(e.target))set(false)});
+const ls=[...$('ln').children],mark=()=>{hd.classList.toggle('on',scrollY>8);let c=null;for(const a of ls){const t=document.querySelector(a.hash);if(t&&!t.hidden&&t.getBoundingClientRect().top<innerHeight*.4)c=a}if($('about').getBoundingClientRect().top<innerHeight*.4)c=null;ls.forEach(a=>a===c?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'))};
+addEventListener('scroll',mark,{passive:true});mark()}
+// ring: drag, scroll or leave it spinning
+// the ring shows the real videos and designs, with the logo twice in between
+const real=[...HITS,...AI,...VIDEOS.filter(v=>v.link&&!v.wide),...DESIGNS.filter(d=>d.image)],pool=real.length?real:VIDEOS,slots=[];let nx=0;
+$('ring').innerHTML=Array.from({length:12},(_,i)=>{const logo=i%6===5,o=slots[i]=logo?null:pool[nx++%pool.length],a=logo?1.25:o.image?1.25:1.778;return`<div class="c${logo?' clear':''}" style="--a:${a};--y:${i*30}deg">${logo?`<svg viewBox="-50 -62.5 100 125" aria-hidden="true">${pat[5](P,I)}</svg>`:o.loop&&!calm?`<video src="${esc(o.loop)}" poster="${esc(o.ring||'')}" muted loop playsinline preload="none" disablepictureinpicture></video>`:o.ring?`<img src="${esc(o.ring)}" alt="" decoding="async">`:face(o,i,a*100,0)}</div>`}).join('');
+// a quiet preview plays while the mouse is over a video
+[...$('vg').children,...AC,...$('cg').children,...HC].forEach((c,i)=>{const l=[...VIDEOS,...AI,...FILMS,...HITS][i].link||'';if(!mp(l)||calm)return;const f=c.querySelector('.f');let v;
+ c.onpointerenter=e=>{if(e.pointerType!=='mouse'||v)return;v=document.createElement('video');v.src=l;v.muted=v.loop=v.playsInline=true;v.style.opacity=0;v.onplaying=()=>{if(v)v.style.opacity=1};f.insertBefore(v,f.lastElementChild);v.play().catch(()=>{})};
+ c.onpointerleave=()=>{if(v){v.pause();v.removeAttribute('src');v.load();v.remove();v=null}}});
+document.querySelector('.logo').addEventListener('click',()=>{if(!calm&&!$('intro'))playIntro()});
+let ang=-10,vel=calm?0:9,drag=0,px=0,seen=true,last=0,sy=scrollY;const S=$('scene'),base=calm?0:.16;let spot=null,dim=1;
+const io=new IntersectionObserver(e=>{seen=e[0].isIntersecting});io.observe(S);
+let mx=-1,my=-1,mv=0;S.onpointerdown=e=>{drag=1;mv=0;px=e.clientX;S.setPointerCapture(e.pointerId)};S.onpointermove=e=>{if(drag){mv+=Math.abs(e.clientX-px);vel=(e.clientX-px)*.22;ang+=vel;px=e.clientX}};S.onpointercancel=()=>{drag=0};S.onpointerup=e=>{drag=0;if(mv<6){const i=cardAt(e.clientX,e.clientY);if(i>=0)openSpot(i,e.pointerType!=='mouse')}};
+// point at a video in the ring: it grows into the center, picks up where the small clip was, and turns from black and white into color
+let near=false,wait=0,gone=0,want=true; // want: sound on, until someone turns it off
+const swell=(v,to,ms)=>{const a=v.volume,t0=performance.now(),id=v.sw={};const f=t=>{if(v.sw!==id)return;const x=Math.max(0,Math.min(1,(t-t0)/ms));v.volume=a+(to-a)*x;if(x<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+const front=i=>Math.cos((ang+i*30)*Math.PI/180)>.2,cardAt=(x,y)=>{const c=document.elementFromPoint(x,y)?.closest?.('.c'),i=c?[...$('ring').children].indexOf(c):-1;return i>=0&&slots[i]&&mp(slots[i].link||'')&&front(i)?i:-1};
+const from=(el,i)=>{const a=$('ring').children[i].getBoundingClientRect(),w=innerWidth,h=(innerHeight+62)/2;return`translate(-50%,-50%) translate(${a.x+a.width/2-w/2}px,${a.y+a.height/2-h}px) scale(${a.height/el.offsetHeight})`};
+const closeSpot=()=>{if(!spot)return;const{el,i,v}=spot;spot=null;S.classList.remove('focus');swell(v,0,300);el.style.pointerEvents='none';
+ const end=()=>{v.pause();v.removeAttribute('src');v.load();el.remove()};if(calm)return end();
+ el.classList.remove('color');const an=el.animate([{transform:'translate(-50%,-50%)',opacity:1},{transform:from(el,i),opacity:0}],{duration:380,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});an.onfinish=end;setTimeout(()=>el.isConnected&&end(),700)};
+const openSpot=(i,touch)=>{if(spot){if(spot.i===i)return;closeSpot()}
+ const o=slots[i],small=$('ring').children[i].querySelector('video'),el=document.createElement('button'),t0=small?.currentTime||0;el.id='spot';el.type='button';el.setAttribute('aria-label',o.title+', turn sound on or off');
+ el.innerHTML=`<img src="${esc(o.ring||o.poster)}" alt="">${o.loop?`<video src="${esc(o.loop)}" muted loop playsinline></video>`:''}<video class="full" playsinline loop preload="auto"></video><span>${esc(o.title)}${o.views?' · '+esc(o.views)+' views':''}<em></em></span>`;
+ const v=el.querySelector('.full'),lo=el.querySelector('video:not(.full)'),tag=el.querySelector('em'),snd=on=>{v.muted=!on;tag.textContent=on?'Sound on':matchMedia('(hover:hover)').matches?'Click for sound':'Tap for sound'};
+ if(lo){lo.muted=true;lo.currentTime=t0;lo.play().catch(()=>{})}
+ document.querySelectorAll('#spot').forEach(e=>e.remove());document.body.append(el);
+ const me=spot={i,el,v,touch,at:performance.now(),box:$('ring').children[i].getBoundingClientRect()};if(!calm)el.animate([{transform:from(el,i)},{transform:'translate(-50%,-50%)'}],{duration:620,easing:'cubic-bezier(.2,.85,.2,1)'});S.classList.add('focus');
+ snd(want);v.volume=0;v.src=o.link;v.addEventListener('loadedmetadata',()=>{v.currentTime=Math.min((o.at||0)+(lo?lo.currentTime:0),Math.max(0,v.duration-1))},{once:true});
+ v.addEventListener('playing',()=>{el.classList.add('play');swell(v,.85,700);setTimeout(()=>{lo?.pause();if(spot===me)el.classList.add('color')},260)},{once:true});
+ v.play().catch(()=>{snd(false);v.play().catch(()=>{})});
+ el.onclick=()=>{if(performance.now()-me.at<450)return;want=v.muted;snd(want);v.play().catch(()=>{})}};
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX;my=e.clientY}},{passive:true});document.documentElement.addEventListener('mouseleave',()=>{mx=my=-1});
+addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')mx=my=-1;if(spot&&!spot.el.contains(e.target)&&performance.now()-spot.at>250)closeSpot()},true);
+addEventListener('scroll',()=>{if(spot)closeSpot()},{passive:true});addEventListener('keydown',e=>{if(e.key==='Escape')closeSpot()});
+setInterval(()=>{if(spot?.touch)return; // the mouse can rest while the ring turns under it, so look again and again
+ if(mx<0||!ready||drag||$('intro')||$('pl').open||!seen){near=false;if(mx<0&&spot&&matchMedia('(hover:hover)').matches)closeSpot();return}
+ if(spot){const inn=(b,m)=>mx>b.left-m&&mx<b.right+m&&my>b.top-m&&my<b.bottom+m,on=inn(spot.el.getBoundingClientRect(),6)||inn(spot.box,6);gone=on?0:gone+1;if(gone>5){gone=0;closeSpot()}near=false;return}
+ const i=calm?-1:cardAt(mx,my);if(i<0){near=false;wait=0;return}near=true;if(++wait>3){wait=0;gone=0;openSpot(i)}},60);
+// the ring's silent loops: only the cards facing you play, and only while the ring is on screen
+const loops=[...$('ring').children].map(c=>c.querySelector('video'));let ready=false;introDone.then(()=>{ready=true});loops.forEach(v=>{if(v)v.muted=true});
+setInterval(()=>loops.forEach((v,i)=>{if(!v)return;const on=ready&&seen&&!spot&&!document.hidden&&Math.cos((ang+i*30)*Math.PI/180)>-.15;if(on&&v.paused)v.play().catch(()=>{});else if(!on&&!v.paused)v.pause()}),200);
+const cs=[...$('ring').children],ro=Math.PI/180;const tick=t=>{const k=Math.min(3,(t-last)/16.7||1);last=t;if(!calm){vel+=(scrollY-sy)*.006;sy=scrollY}if(!drag){vel+=((spot||near?0:base)-vel)*(spot?.16:near?.09:.03)*k;ang+=vel*k}else vel*=.8;if(seen){$('ring').style.transform=`rotateY(${ang}deg)`;dim+=((spot?.16:1)-dim)*.1*k;cs.forEach((c,i)=>{c.style.opacity=spot&&spot.i===i?0:dim*(.1+.9*Math.min(1,Math.max(0,Math.cos((ang+i*30)*ro)*2.2+.35)))})}requestAnimationFrame(tick)};requestAnimationFrame(tick);
+// pinwheel button
+{const el=$('wh').querySelector('svg');let a=0,v=calm?0:1.1,on=false,then=0;
+const go=t=>{const k=Math.min(3,(t-then)/16.7||1);then=t;v+=(1.1-v)*.012*k;a=(a+v*k)%360;el.style.transform=`rotate(${a}deg)`;if(on)requestAnimationFrame(go)};
+if(!calm)new IntersectionObserver(e=>{const was=on;on=e[0].isIntersecting;if(on&&!was)requestAnimationFrame(go)}).observe(el);
+$('wh').onclick=()=>{if(calm)el.style.transform=`rotate(${a+=90}deg)`;else v=Math.min(38,v+11)}}
+if(window.gsap&&window.ScrollTrigger&&!calm){gsap.registerPlugin(ScrollTrigger);
+ // digits land one by one
+ let n=0;[...$('num').children].forEach(g=>{g.innerHTML=[...g.textContent].map(c=>c===','?'<span>,</span>':`<span class="q"><span data-n="${n++}">${A(12+n,j=>`<b>${(+c+12+n-1-j+90)%10}</b>`)}</span></span>`).join('')});
+ document.querySelectorAll('.q>span').forEach(s=>{s.innerHTML=[...s.children].reverse().map(b=>b.outerHTML).join('');const L=s.children.length;const tw=gsap.fromTo(s,{yPercent:-100*(L-1)/L},{yPercent:0,duration:1.6+.16*s.dataset.n,ease:'power4.out',paused:true});introDone.then(()=>tw.play())});
+ ['hg','vg','ag','cg','dg','sg'].forEach(g=>gsap.utils.toArray(g==='ag'||g==='hg'?'#'+g+' .t':'#'+g+'>*').forEach((c,i)=>{gsap.from(c,{opacity:0,y:24,duration:.7,delay:i%4*.07,ease:'power2.out',scrollTrigger:{trigger:c,start:'top 92%',once:true}})}));
+ gsap.utils.toArray('.sv li .d').forEach(d=>gsap.from(d.parentNode,{opacity:0,y:16,duration:.6,ease:'power2.out',scrollTrigger:{trigger:d,start:'top 94%',once:true}}));
+ document.fonts?.ready.then(()=>ScrollTrigger.refresh());
+}}
+</script>
+</body>
+</html>
